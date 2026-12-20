@@ -70,7 +70,9 @@ This is what the AI writes for you, but it's easy to write by hand too:
 ```
 - `at` is a spot on the grid (x goes right, y goes down). The whole circuit gets centered on the sheet anyway.
 - `rot` turns a part: 0, 90, 180 or 270.
-- `value`: `"4.7k"`, `"100n"`, `12`... For AC sources `value` is the peak voltage and `freq` the frequency.
+- `value`: one number, like `"4.7k"`, `"100n"`, `12`. For sources (`ac_voltage`, `ac_power`, `pulse_voltage`)
+  `value` is the voltage, and `freq`, `offset`, `phase` go in their own fields. Something like `"1V 1kHz"` is refused.
+- Parts that sit on top of each other (drawing or labels) are refused too, so you never get a messy file.
 - `part`: a real part, e.g. `"BC547B"` on a `bjt_npn`. Its real SPICE model goes into the file.
 - `wires`: which pins connect. `["C1.2", "GND.1", "V1.2"]` = all three on one net.
 - Pin names: sources `1` (+) and `2` (−), BJT `C B E`, FET `D G S`, diode/LED `A K`, op-amp `IN+ IN- OUT VS+ VS-`.

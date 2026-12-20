@@ -15,7 +15,9 @@ With the MCP server connected, use its tools; otherwise run the CLI.
    1N4148, TL072); use American (2N3904, 2N2222A, 1N4001) if the user asks or the picture shows them.
 3. **Write the JSON** (format in README): place parts on grid cells the way the picture/textbook draws them:
    input left, output right, supply on top, ground at the bottom. Leave 4+ cells between parts.
-4. **Build**: `build_circuit(circuit, path)` or `multisim-copilot build circuit.json out.ms14`.
+   `value` is one number ("1", "1.6k", "100n"); sources take `freq`, `offset`, `phase` as separate fields.
+4. **Build**: `build_circuit(circuit, path)` or `multisim-copilot build circuit.json out.ms14`. Bad values and
+   overlapping parts/labels stop the build with an error naming the part: fix the JSON, build again.
 5. **Check** the report (pin positions in cells, nets) and the preview image. A wire across a part body or a net
    that differs from the plan means: move parts / swap rot / change pin order, build again.
 6. **Deliver** the file path and say what to check in Multisim.

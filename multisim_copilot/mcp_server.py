@@ -59,7 +59,10 @@ def part_info(name: str) -> dict:
 def build_circuit(circuit: dict, path: str) -> list:
     """Write a .ms14 file from a circuit spec. Returns a report and a preview image (only you see it).
     circuit = {"title": str, "parts": [{"ref", "kind", "at": [x, y], "rot": 0|90|180|270, "value", "part"}],
-               "wires": [["V1.1", "R1.1"], ["R1.2", "Q1.C", "RC.1"]]}   (grid cells, x right, y down)"""
+               "wires": [["V1.1", "R1.1"], ["R1.2", "Q1.C", "RC.1"]]}   (grid cells, x right, y down)
+    value = one number + optional SI prefix/unit ("1", "1.6k", "100n", "12V"). Sources (ac_voltage, ac_power,
+    pulse_voltage) also take "freq", "offset", "phase": {"value": "1", "freq": "1k"}. Bad values and parts whose
+    drawings or labels overlap are refused with an error; the report lists every value written."""
     path = os.path.abspath(os.path.expanduser(path))
     if not path.lower().endswith('.ms14'):
         path += '.ms14'
