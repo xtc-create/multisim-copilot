@@ -24,8 +24,8 @@ When you build a circuit:
 2. It gets your values and, if you asked for one, the real model from your Multisim parts database.
 3. Parts are placed on the sheet and wires are drawn between the pins. Each wire leaves its pin outward and
    keeps away from other parts.
-4. You also get a small PNG preview and a text report (where every pin is, which pins share a net), so the AI
-   can check its own work before handing you the file.
+4. The AI also gets a hidden preview image and a text report (where every pin is, which pins share a net), so it
+   can check its own work before handing you the file. You only get the `.ms14`, no extra files.
 
 ## Setup (once, about 5 minutes)
 You need Windows, Multisim 14.x and Python 3.9+.
@@ -51,7 +51,7 @@ my Desktop."* The AI gets these tools: `list_kinds`, `find_part`, `part_info`, `
 ```powershell
 multisim-copilot kinds                                   # what parts you can place + their pin names
 multisim-copilot find BC54                               # search real part names
-multisim-copilot build examples\rc_lowpass.json rc.ms14  # makes rc.ms14 + rc.png + a report
+multisim-copilot build examples\rc_lowpass.json rc.ms14  # makes rc.ms14 + prints a report
 ```
 
 ## The circuit file (JSON)
