@@ -1,0 +1,105 @@
+# Multisim Copilot
+
+Tell an AI what circuit you want and get a real **NI Multisim file** (`.ms14`) you can open, run and hand in.
+
+It runs on your own PC and uses the parts from **your** Multisim, so every transistor, diode or op-amp it puts in
+the circuit has its real SPICE model, the same one you'd get if you placed it by hand.
+
+<p align="center"><img src="docs/ce_amp.png" width="45%"> <img src="docs/rc_lowpass.png" width="45%"></p>
+
+> **Early version (0.1).** Basic circuits work: parts, values, wires, ground. Instruments (multimeter, scope,
+> Bode plotter) and analyses (AC sweep, transient) aren't in yet. Always open the file in Multisim and check it.
+
+## What you can do with it
+- "Make a voltage divider from 12 V to 5 V" → you get the `.ms14`, with resistor values already picked.
+- "Build a common-emitter amp with a BC547B" → the real BC547B model is used, not a generic transistor.
+- Use it from **Claude, ChatGPT desktop, Cursor or VS Code** (it's an MCP server), from the command line, or
+  from Python.
+
+## How it works (short version)
+A `.ms14` file is compressed XML. This project reads and writes that format itself, with no Multisim plugin.
+When you build a circuit:
+1. Each part is copied from a template that Multisim itself saved (cut out of the sample circuits that come
+   with Multisim), so Multisim recognizes it.
+2. It gets your values and, if you asked for one, the real model from your Multisim parts database.
+3. Parts are placed on the sheet and wires are drawn between the pins. Each wire leaves its pin outward and
+   keeps away from other parts.
+4. You also get a small PNG preview and a text report (where every pin is, which pins share a net), so the AI
+   can check its own work before handing you the file.
+
+## Setup (once, about 5 minutes)
+You need Windows, Multisim 14.x and Python 3.9+.
+```powershell
+git clone https://github.com/xtc-create/multisim-copilot
+cd multisim-copilot
+pip install -e .
+multisim-copilot setup
+```
+`setup` reads your Multisim's parts database (57,000+ parts) and sample circuits, and saves what it needs in
+`C:\Users\<you>\.multisim-copilot`. It only **reads** Multisim's files and changes nothing. It takes about 2–3
+minutes. Nothing from Multisim is stored in this repo; it all stays on your PC.
+
+## Use it with an AI app
+Add this to your app's MCP settings (Claude desktop: Settings → Developer → Edit config):
+```json
+{ "mcpServers": { "multisim-copilot": { "command": "multisim-copilot", "args": ["mcp"] } } }
+```
+Restart the app and just ask, e.g. *"Build an RC low-pass filter with a 1 kHz cut-off in Multisim and save it to
+my Desktop."* The AI gets these tools: `list_kinds`, `find_part`, `part_info`, `build_circuit`, `preview`.
+
+## Use it from the command line
+```powershell
+multisim-copilot kinds                                   # what parts you can place + their pin names
+multisim-copilot find BC54                               # search real part names
+multisim-copilot build examples\rc_lowpass.json rc.ms14  # makes rc.ms14 + rc.png + a report
+```
+
+## The circuit file (JSON)
+This is what the AI writes for you, but it's easy to write by hand too:
+```json
+{
+  "title": "rc_lowpass",
+  "parts": [
+    {"ref": "V1",  "kind": "ac_voltage", "at": [0, 8],  "value": 1, "freq": "1k"},
+    {"ref": "R1",  "kind": "resistor",   "at": [8, 3],  "value": "1k"},
+    {"ref": "C1",  "kind": "capacitor",  "at": [16, 8], "rot": 90, "value": "100n"},
+    {"ref": "GND", "kind": "ground",     "at": [8, 15]}
+  ],
+  "wires": [["V1.1", "R1.1"], ["R1.2", "C1.1"], ["C1.2", "GND.1", "V1.2"]]
+}
+```
+- `at` is a spot on the grid (x goes right, y goes down). The whole circuit gets centered on the sheet anyway.
+- `rot` turns a part: 0, 90, 180 or 270.
+- `value`: `"4.7k"`, `"100n"`, `12`... For AC sources `value` is the peak voltage and `freq` the frequency.
+- `part`: a real part, e.g. `"BC547B"` on a `bjt_npn`. Its real SPICE model goes into the file.
+- `wires`: which pins connect. `["C1.2", "GND.1", "V1.2"]` = all three on one net.
+- Pin names: sources `1` (+) and `2` (−), BJT `C B E`, FET `D G S`, diode/LED `A K`, op-amp `IN+ IN- OUT VS+ VS-`.
+
+Part kinds (they come from your Multisim's sample circuits, so run `multisim-copilot kinds` to see yours):
+resistor, capacitor, inductor, potentiometer, dc_power, ac_voltage, ac_power, pulse_voltage, vcc, ground,
+bjt_npn, bjt_pnp, nmos, pmos, diode, led, opamp (741), opamp_virtual, transformer.
+
+## From Python
+```python
+from multisim_copilot.writer import Design
+d = Design('divider')
+v  = d.add('dc_power', 'V1', 0, 8, value=12)
+r1 = d.add('resistor', 'R1', 10, 4, rot=90, value='10k')
+r2 = d.add('resistor', 'R2', 10, 12, rot=90, value='4.7k')
+g  = d.add('ground', '0', 5, 18)
+d.wire(v['1'], r1['1']); d.wire(r1['2'], r2['1']); d.wire(r2['2'], g['1'], v['2'])
+d.save('divider.ms14')
+```
+
+## What's next
+- [ ] Instruments: multimeter, oscilloscope, function generator, Bode plotter
+- [ ] Analyses: AC sweep, transient, operating point
+- [ ] Any part from the database (not only the sample kinds), with European (IEC) or American (ANSI) symbols
+- [ ] Automatic layout: give only the connections, it places everything
+- [ ] Check the circuit with ngspice before saving
+- [ ] Explain a circuit / solve an exercise step by step
+
+Found a bug? Open an issue with the circuit JSON and a screenshot from Multisim.
+
+## License
+MIT. NI Multisim is a trademark of National Instruments / Emerson. This project isn't made by or connected to NI.

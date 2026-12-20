@@ -1,0 +1,22 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "multisim-copilot"
+version = "0.1.0"
+description = "Build NI Multisim .ms14 circuit files from code, JSON or an AI (MCP server included)"
+readme = "README.md"
+license = {text = "MIT"}
+authors = [{name = "Aert Mansaku"}]
+requires-python = ">=3.9"
+dependencies = ["pillow", "access-parser", "mcp"]
+
+[project.scripts]
+multisim-copilot = "multisim_copilot.__main__:main"
+
+[tool.setuptools]
+packages = ["multisim_copilot"]
+
+[tool.setuptools.package-data]
+multisim_copilot = ["data/*"]

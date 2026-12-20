@@ -1,0 +1,26 @@
+---
+name: multisim-copilot
+description: Builds NI Multisim 14 circuit files (.ms14) from a picture, a description or an electronics exercise, using the multisim-copilot tools (MCP server or CLI) and real parts from the user's own Multisim. Use when the user asks to draw, build or generate a Multisim circuit or .ms14 file, or wants a schematic rebuilt in Multisim.
+---
+
+# Multisim Copilot
+
+Needs the multisim-copilot package on the user's PC (`pip install -e .` + `multisim-copilot setup` once).
+With the MCP server connected, use its tools; otherwise run the CLI.
+
+## Workflow
+1. **List the circuit**: parts with values, supply, nets, what the user wants to measure.
+2. **Parts**: `list_kinds` (or `multisim-copilot kinds`) for kinds and pin names. Real part numbers with
+   `find_part` / `part_info`. Where the user names no part, prefer European types (BC547B, BC557B, BD139,
+   1N4148, TL072); use American (2N3904, 2N2222A, 1N4001) if the user asks or the picture shows them.
+3. **Write the JSON** (format in README): place parts on grid cells the way the picture/textbook draws them:
+   input left, output right, supply on top, ground at the bottom. Leave 4+ cells between parts.
+4. **Build**: `build_circuit(circuit, path)` or `multisim-copilot build circuit.json out.ms14`.
+5. **Check** the report (pin positions in cells, nets) and the PNG preview. A wire across a part body or a net
+   that differs from the plan means: move parts / swap rot / change pin order, build again.
+6. **Deliver** the file path and say what to check in Multisim.
+
+## Limits (0.1)
+- Values: resistor, capacitor, dc_power only. Other sources keep their defaults (change them in Multisim).
+- No instruments or analyses yet; tell the user to add a multimeter / scope in Multisim.
+- Symbols come from the user's NI samples (ANSI style).
