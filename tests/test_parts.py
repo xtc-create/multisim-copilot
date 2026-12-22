@@ -85,6 +85,24 @@ def test_report_warns():
     assert 'WARNING not connected: V1.2 R1.2' in rep and 'WARNING no ground' in rep, rep
 
 
+def test_wires_keep_off_labels():
+    """In this example the shortest wire from V1 runs through V1's own label; it has to go around, leads kept."""
+    if _skip():
+        return
+    here = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'examples')
+    db = writer.default_catalog()
+    for name in sorted(os.listdir(here)):
+        d = spec.build(os.path.join(here, name), os.path.join(tempfile.mkdtemp(), 'l.ms14'), catalog=Catalog(db) if db else None)
+        assert 'WARNING' not in d.report(), (name, d.report())
+        for link in d.root.iter('CIITLinkComp'):
+            pts = [(int(p.get('X')), int(p.get('Y'))) for p in link.find('Points')] if link.find('Points') is not None else []
+            for end, nxt in ((pts[:1], pts[1:2]), (pts[-1:], pts[-2:-1])):
+                pin = next((q for p in d.parts for q in p.pins.values() if end and q.xy == end[0]), None)
+                if pin:
+                    step = (nxt[0][0] - end[0][0]) * pin.out[0] + (nxt[0][1] - end[0][1]) * pin.out[1]
+                    assert step >= writer.GRID, (name, pin, pts)                 # one cell straight out of the pin
+
+
 def test_mcp_error_text_reaches_the_ai():
     if _skip():
         return

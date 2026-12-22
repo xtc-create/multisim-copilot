@@ -105,7 +105,8 @@ Add two things to the circuit JSON: names for the nets you care about, and the a
 It's saved the same way Multisim saves a batched analysis, so you open the file, press **Run (F5)** and the
 Grapher shows every analysis in its own tab. You can still change everything in Simulate → Analyses and
 simulation. Examples: `examples/ffu_bode.json` (100 Hz RC low-pass, Bode + transient) and
-`examples/divider.json` (DC operating point).
+`examples/divider.json` (DC operating point), `examples/opamp_tl072.json` (gain of 10) and
+`examples/rectifier_1n4007.json`.
 
 ## From Python
 ```python
