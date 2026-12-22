@@ -95,7 +95,48 @@ def test_report_echoes_values():
     assert 'R=1.6k' in rep and 'C=100n' in rep, rep
 
 
+def test_bad_spec_rejected():
+    if _skip():
+        return
+    def part(i, **k):
+        c = _rc({'value': '1'})
+        c['parts'][i].update(k)
+        return c
+    _raises(part(1, rot=45), 'R1', 'rot')
+    _raises(part(1, at=[1]), 'R1', '"at"')
+    _raises(part(1, at=['a', 'b']), 'R1', '"at"')
+    _raises(part(1, value='0'), 'R1', 'more than 0')
+    _raises(part(0, value='1e999'), 'V1', '"value"')
+    _raises(part(0, freq='0'), 'V1', 'more than 0')
+    c = _rc({'value': '1'})
+    c['wires'].append('V1.1')
+    _raises(c, 'wire')
+
+
+def test_mcp_never_overwrites():
+    if _skip():
+        return
+    try:
+        from multisim_copilot import mcp_server
+    except ImportError:
+        print('skip: mcp not installed')
+        return
+    out = _out()
+    mcp_server.build_circuit(_rc({'value': '1'}), out)
+    before = open(out, 'rb').read()
+    try:
+        mcp_server.build_circuit(_rc({'value': '2'}), out)
+        raise AssertionError('existing file was replaced')
+    except ValueError as e:
+        assert 'already exists' in str(e), e
+    assert open(out, 'rb').read() == before
+    mcp_server.build_circuit(_rc({'value': '2'}), out, overwrite=True)
+    assert open(out, 'rb').read() != before
+
+
 if __name__ == '__main__':
+    if not _have_library():
+        sys.exit('skip: no part library (run  multisim-copilot setup)')
     for k, f in list(globals().items()):
         if k.startswith('test_'):
             f(); print('ok', k)

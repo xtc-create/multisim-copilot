@@ -28,7 +28,7 @@ When you build a circuit:
    can check its own work before handing you the file. You only get the `.ms14`, no extra files.
 
 ## Setup (once, about 5 minutes)
-You need Windows, Multisim 14.x and Python 3.9+.
+You need Windows, Multisim 14.x and Python 3.10+.
 ```powershell
 git clone https://github.com/xtc-create/multisim-copilot
 cd multisim-copilot

@@ -6,6 +6,7 @@ Tools: list_kinds, find_part, part_info, build_circuit, preview.
 import base64
 import json
 import os
+from functools import lru_cache
 
 from . import render, spec
 from .catalog import Catalog
@@ -28,9 +29,13 @@ def _image(path):
         return ImageContent(type='image', data=base64.b64encode(f.read()).decode(), mimeType='image/png')
 
 
+@lru_cache(maxsize=1)                                    # one connection for the server's life, not one per call
 def _catalog():
     db = default_catalog()
     return Catalog(db) if db else None
+
+
+NO_CATALOG = 'catalog missing: run  multisim-copilot setup'
 
 
 @server.tool()
@@ -43,29 +48,35 @@ def list_kinds() -> dict:
 def find_part(query: str, limit: int = 30) -> str:
     """Search the Multisim database for part names containing query (e.g. 'BC54', '2N39', 'TL07')."""
     c = _catalog()
-    return '\n'.join(c.find(query, limit)) if c else 'catalog missing: run  python -m multisim_copilot setup'
+    return '\n'.join(c.find(query, limit)) if c else NO_CATALOG
 
 
 @server.tool()
 def part_info(name: str) -> dict:
     """Family, group, pins, manufacturer, description and SPICE model of a database part."""
-    p = _catalog().part(name)
+    c = _catalog()
+    if c is None:
+        raise ValueError(NO_CATALOG)
+    p = c.part(name)
     for s in p['sections']:
         s['model'] = (s['model'] or '')[:1500]
     return p
 
 
 @server.tool()
-def build_circuit(circuit: dict, path: str) -> list:
+def build_circuit(circuit: dict, path: str, overwrite: bool = False) -> list:
     """Write a .ms14 file from a circuit spec. Returns a report and a preview image (only you see it).
     circuit = {"title": str, "parts": [{"ref", "kind", "at": [x, y], "rot": 0|90|180|270, "value", "part"}],
                "wires": [["V1.1", "R1.1"], ["R1.2", "Q1.C", "RC.1"]]}   (grid cells, x right, y down)
     value = one number + optional SI prefix/unit ("1", "1.6k", "100n", "12V"). Sources (ac_voltage, ac_power,
     pulse_voltage) also take "freq", "offset", "phase": {"value": "1", "freq": "1k"}. Bad values and parts whose
-    drawings or labels overlap are refused with an error; the report lists every value written."""
+    drawings or labels overlap are refused with an error; the report lists every value written.
+    An existing file is never replaced unless overwrite=true (ask the user first)."""
     path = os.path.abspath(os.path.expanduser(path))
     if not path.lower().endswith('.ms14'):
         path += '.ms14'
+    if os.path.exists(path) and not overwrite:
+        raise ValueError('%s already exists; pick another name, or ask the user and pass overwrite=true' % path)
     d = spec.build(circuit, path, catalog=_catalog())
     return [TextContent(type='text', text=json.dumps({'file': path, 'report': d.report()})), _image(path)]
 

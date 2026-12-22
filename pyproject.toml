@@ -9,7 +9,7 @@ description = "Build NI Multisim .ms14 circuit files from code, JSON or an AI (M
 readme = "README.md"
 license = {text = "MIT"}
 authors = [{name = "Aert Mansaku"}]
-requires-python = ">=3.9"
+requires-python = ">=3.10"
 dependencies = ["pillow", "access-parser", "mcp"]
 
 [project.scripts]
