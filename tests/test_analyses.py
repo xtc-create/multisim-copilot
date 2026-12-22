@@ -20,7 +20,7 @@ def test_simstate_roundtrip():
 
 def test_plot_vars():
     assert A.plot_vars(['V(out)/V(in)', 'v(OUT)'], {'out', 'in'}) == [('$out/$in', '14'), ('$out', '3')]
-    for bad in (['V(x)'], ['out'], ['V(out); rm'], [3]):
+    for bad in (['V(x)'], ['out'], ['V(out); rm'], [3], ['V(out)/'], ['V(out))('], ['V(out)//2'], ['V(out)+e'], ['V(out)**2']):
         try:
             A.plot_vars(bad, {'out'})
             raise AssertionError('accepted %r' % bad)
@@ -80,10 +80,73 @@ def test_ac_sweep_rejected():
     _raises(c, 'unknown top-level')
 
 
+
+def test_tran_and_op_written():
+    if _skip():
+        return
+    c = _ffu()
+    c['analyses'] += [{'type': 'tran', 'stop': '50m', 'plot': ['V(in)', 'V(out)']},
+                      {'type': 'op', 'plot': ['V(out)', 'I(V1)']}]
+    out = os.path.join(tempfile.mkdtemp(), 't.ms14')
+    rep = spec.build(c, out).report()
+    _, s = _simstate(out)
+    items, _ = A.parse(s)
+    an = A.get(A.get(items, 'SIMULATION_INFO')[2], 'ANALYSES')[2]
+    batch = A.get(an, 'ANALYSIS_LIST')[2]
+    assert [k for k, _, _ in batch] == ['AC', 'TRAN', 'OP']
+    assert [A.get(e, 'ANALYSIS_ID')[2] for _, _, e in batch] == ['1', '2', '3'] and A.get(an, 'CURRENT_ID')[2] == '4'
+    tran = {k: v for k, _, v in A.get(batch[1][2], 'ANALYSIS')[2]}
+    assert (tran['TSTART'], tran['TSTOP'], tran['TSTEP'], tran['TMAX']) == ('0', '0.05', 'calculate', '5e-05'), tran
+    assert A.get(A.get(batch[1][2], 'ANALYSIS')[2], 'TMAX')[1] == 'double'      # text only when automatic
+    names = lambda e: [(dict((k, v) for k, _, v in n[2])['NAME'], dict((k, v) for k, _, v in n[2])['TYPE'])
+                       for n in A.get(A.get(e, 'NODES')[2], 'Nodes')[2] if n[0] == 'NODE']
+    assert names(batch[1][2]) == [('$in', '3'), ('$out', '3')]
+    assert names(batch[2][2]) == [('$out', '3'), ('vv1#branch', '4')]
+    assert 'transient 0s..50ms' in rep and 'DC operating point' in rep, rep
+
+
+def test_defaults_from_the_circuit():
+    if _skip():
+        return
+    c = _ffu(sweep='lin')
+    c['analyses'].append({'type': 'tran', 'plot': ['V(out)']})
+    d = spec.build(c, os.path.join(tempfile.mkdtemp(), 'd.ms14'))
+    assert (d.analyses[1]['stop'], d.analyses[1]['step']) == (0.05, 5e-05)      # 5 periods of the 100 Hz source
+    an = A.get(A.get(A.parse(xmlio.unstr(next(d.root.iter('CIITDiagram')).get('SimState')).replace('\ue001', '\n'))[0],
+                     'SIMULATION_INFO')[2], 'ANALYSES')[2]
+    assert A.get(A.get(A.get(an, 'ANALYSIS_LIST')[2][0][2], 'ANALYSIS')[2], 'hscale')[2] == '0'      # linear axis
+
+
+def test_net_name_shown_on_wire():
+    if _skip():
+        return
+    d = spec.build(_ffu(), os.path.join(tempfile.mkdtemp(), 'n.ms14'))
+    shown = [xmlio.unstr(t.get('Output')) for t in d.root.iter('CODNodeTextComp') if t.get('Output')]
+    assert sorted(shown) == ['in', 'out'], shown
+    assert sum(l.get('ShowWhenNetSet') == '1' for l in d.root.iter('CIITLinkComp')) == 2
+
+
+def test_tran_and_op_rejected():
+    if _skip():
+        return
+    def one(a):
+        c = _ffu()
+        c['analyses'] = [a]
+        return c
+    _raises(one({'type': 'tran', 'start': '5m', 'stop': '1m', 'plot': ['V(out)']}), 'stop')
+    _raises(one({'type': 'tran', 'stop': '1m', 'points': 5, 'plot': ['V(out)']}), 'points')
+    _raises(one({'type': 'tran', 'stop': '1m', 'step': '1m', 'plot': ['V(out)']}), 'step')
+    _raises(one({'type': 'op', 'plot': ['I(R1)']}), 'voltage sources')
+    _raises(one({'type': 'noise', 'plot': ['V(out)']}), 'type')
+    c = one({'type': 'op', 'plot': ['V(out)']})
+    c['parts'][0] = {'ref': 'V1', 'kind': 'dc_power', 'at': [0, 8], 'value': '5'}
+    spec.build(c, os.path.join(tempfile.mkdtemp(), 'dc.ms14'))      # no AC source needed for op
+
+
 if __name__ == '__main__':
     for k, f in list(globals().items()):
         if k.startswith('test_'):
-            if 'build' in k or 'written' in k or 'rejected' in k:
+            if 'written' in k or 'rejected' in k:
                 if not _have_library():
                     print('skip', k); continue
             f(); print('ok', k)

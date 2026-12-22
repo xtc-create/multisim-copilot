@@ -12,7 +12,7 @@ With the MCP server connected, use its tools; otherwise run the CLI.
 1. **List the circuit**: parts with values, supply, nets, what the user wants to measure.
 2. **Parts**: `list_kinds` (or `multisim-copilot kinds`) for kinds and pin names. Real part numbers with
    `find_part` / `part_info`. Where the user names no part, prefer European types (BC547B, BC557B, BD139,
-   1N4148, TL072); use American (2N3904, 2N2222A, 1N4001) if the user asks or the picture shows them.
+   1N4148, TL072CP); use American (2N3904, 2N2222A, 1N4001) if the user asks or the picture shows them.
 3. **Write the JSON** (format in README): place parts on grid cells the way the picture/textbook draws them:
    input left, output right, supply on top, ground at the bottom. Leave 4+ cells between parts.
    `value` is one number ("1", "1.6k", "100n"); sources take `freq`, `offset`, `phase` as separate fields.
@@ -20,12 +20,16 @@ With the MCP server connected, use its tools; otherwise run the CLI.
    (`"nets": {"in": "V1.1", "out": "C1.1"}`) and add `"analyses": [{"type": "ac", "start": "1", "stop": "1M",
    "plot": ["V(out)/V(in)"], "title": "..."}]` (scale `db` by default). Pick start/stop about 2 decades around
    the interesting frequency (cut-off, resonance). Tell the user: open the file, press Run (F5).
+   **Signal over time** (what a scope shows): `{"type": "tran", "plot": ["V(in)", "V(out)"]}`
+   (5 periods of the source; `"stop": "20m"` for another length). **DC bias / operating point** (transistor labs, Q-point):
+   `{"type": "op", "plot": ["V(base)", "V(coll)-V(emit)", "I(V1)"]}`. Several analyses in one list run
+   in order. `I()` works on voltage sources only.
 4. **Build**: `build_circuit(circuit, path)` or `multisim-copilot build circuit.json out.ms14`. Bad values and
    overlapping parts/labels stop the build with an error naming the part: fix the JSON, build again.
-5. **Check** the report (pin positions in cells, nets) and the preview image. A wire across a part body or a net
+5. **Check** the report (values, nets; fix every WARNING line) and the preview image. A wire across a part body or a net
    that differs from the plan means: move parts / swap rot / change pin order, build again.
 6. **Deliver** the file path and say what to check in Multisim.
 
 ## Limits (0.1)
-- Analyses: only the AC sweep so far. No instruments yet; tell the user to add a multimeter / scope in Multisim.
+- Analyses: AC sweep, transient, DC operating point. No instruments yet; tell the user to add a multimeter / scope in Multisim.
 - Symbols come from the user's NI samples (ANSI style).

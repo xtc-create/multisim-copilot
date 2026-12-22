@@ -77,6 +77,15 @@ def test_freq_field_written():
     assert not any('Hz' in l.split('Vpk')[0] for l in labels if 'Vpk' in l), labels
 
 
+def test_no_private_path_in_file():
+    if _skip():
+        return
+    out = _out()
+    spec.build(_rc({'value': '1'}), out)
+    xml = container.read(out)
+    assert os.path.dirname(out) not in xml and 'C:\\Multisim\\t.ms14' in xml
+
+
 def test_overlap_detected():
     if _skip():
         return
