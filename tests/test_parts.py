@@ -38,6 +38,22 @@ def test_model_name_matches_model_text():
         assert set(re.findall(r'%t(\S+)', template)) <= set(part.pins), (name, template, list(part.pins))
 
 
+def test_saved_like_multisim_saves_it():
+    """True for every part in NI's 133 sample files. A TL072 file that broke these rules made Multisim report a
+    netlist error."""
+    if _skip():
+        return
+    for kind, name in (('opamp', 'TL072CP'), ('diode', '1N4148'), ('nmos', 'BS170'), ('led', 'LED_blue'), ('bjt_npn', 'BD139'),
+                       ('opamp', None), ('diode', None)):
+        spec_ = {'ref': 'X1', 'kind': kind, 'at': [8, 8]}
+        part = _build(dict(spec_, part=name) if name else spec_).parts[0]
+        read = lambda e, k: xmlio.unstr(e.get(k, '')).replace('\ue001', '\n')
+        lists = [[read(i, 'Value') for i in c.find('strings')] for c in part.comp_item.iter('CiaCollString')]
+        line = read(next(part.comp_item.iter('CiaSpiceTmpltExprt')), 'String')
+        assert [s for l in lists for s in l if '%t' in s] == [line[:-1]] and line[-1] == '\n', (name, line)
+        assert lists[0][5] == lists[0][5].rstrip(), (name, lists[0][5][-20:])
+
+
 def test_wrong_part_refused():
     if _skip():
         return

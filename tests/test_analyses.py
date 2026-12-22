@@ -123,7 +123,16 @@ def test_net_name_shown_on_wire():
     d = spec.build(_ffu(), os.path.join(tempfile.mkdtemp(), 'n.ms14'))
     shown = [xmlio.unstr(t.get('Output')) for t in d.root.iter('CODNodeTextComp') if t.get('Output')]
     assert sorted(shown) == ['in', 'out'], shown
-    assert sum(l.get('ShowWhenNetSet') == '1' for l in d.root.iter('CIITLinkComp')) == 2
+    c = _ffu()                                      # a net of several wires: all marked, or Multisim shows no name
+    c['parts'].append({'ref': 'R2', 'kind': 'resistor', 'at': [25, 8], 'rot': 90, 'value': '10k'})
+    c['wires'] += [['R2.1', 'C1.1'], ['R2.2', 'GND.1']]
+    d = spec.build(c, os.path.join(tempfile.mkdtemp(), 'n.ms14'))
+    wires = {}
+    for l in d.root.iter('CIITLinkComp'):
+        if l.get('NodeText'):
+            wires.setdefault(l.get('NodeText'), []).append(l.get('ShowWhenNetSet'))
+    texts = {t.get('ID'): xmlio.unstr(t[0].get('Output')) for t in d.root.iter('Item') if t.get('Class') == 'CODNodeTextComp' and len(t)}
+    assert {texts[k]: set(v) for k, v in wires.items() if texts[k]} == {'in': {'1'}, 'out': {'1'}}, (texts, wires)
 
 
 def test_tran_and_op_rejected():

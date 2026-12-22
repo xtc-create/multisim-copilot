@@ -86,6 +86,19 @@ def test_no_private_path_in_file():
     assert os.path.dirname(out) not in xml and 'C:\\Multisim\\t.ms14' in xml
 
 
+def test_accents_in_names():
+    if _skip():
+        return
+    c = _rc({'value': '1'})
+    c['title'] = 'Pun\u00eb Laboratori'
+    out = os.path.join(tempfile.mkdtemp(), 'Pun\u00eb \u0141.ms14')
+    spec.build(c, out)
+    xml = container.read(out)
+    assert all(ord(ch) < 127 for ch in xml) and 'Pune_Laboratori' in xml
+    for d in xmlio.parse(xml).iter('RefDesInfoData'):
+        assert int(d.get('RefDesStrSize')) == len(xmlio.unstr(d.get('RefDes')).replace('!0', '0')) + 2
+
+
 def test_overlap_detected():
     if _skip():
         return
