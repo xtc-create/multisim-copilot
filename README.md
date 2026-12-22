@@ -7,8 +7,9 @@ the circuit has its real SPICE model, the same one you'd get if you placed it by
 
 <p align="center"><img src="docs/ce_amp.png" width="45%"> <img src="docs/rc_lowpass.png" width="45%"></p>
 
-> **Early version (0.1).** Basic circuits work: parts, values, wires, ground. Instruments (multimeter, scope,
-> Bode plotter) and analyses (AC sweep, transient) aren't in yet. Always open the file in Multisim and check it.
+> **Early version (0.1).** Basic circuits work: parts, values, wires, ground, named nets and a ready AC sweep.
+> Instruments (multimeter, scope, Bode plotter) and the other analyses aren't in yet. Always open the file in
+> Multisim and check it.
 
 ## What you can do with it
 - "Make a voltage divider from 12 V to 5 V" → you get the `.ms14`, with resistor values already picked.
@@ -81,6 +82,23 @@ Part kinds (they come from your Multisim's sample circuits, so run `multisim-cop
 resistor, capacitor, inductor, potentiometer, dc_power, ac_voltage, ac_power, pulse_voltage, vcc, ground,
 bjt_npn, bjt_pnp, nmos, pmos, diode, led, opamp (741), opamp_virtual, transformer.
 
+## AC sweep (Bode plot), ready to run
+Add two things to the circuit JSON: names for the nets you care about, and the sweep.
+```json
+  "nets": {"in": "V1.1", "out": "C1.1"},
+  "analyses": [{"type": "ac", "start": "1", "stop": "100k", "points": 100, "scale": "db",
+                "plot": ["V(out)/V(in)"], "title": "FFU - Bode"}]
+```
+- `nets`: give a name to the net a pin sits on. Multisim shows it on the wire, and you can plot `V(name)`.
+- `start` / `stop`: frequency range. `points`: points per decade. `sweep`: `dec` (default), `oct` or `lin`.
+- `scale`: how the magnitude is drawn: `db` (default, what a Bode plot uses), `log`, `lin` or `oct`.
+- `plot`: what to draw. `V(out)` for one net, or `V(out)/V(in)` for the gain.
+- The circuit needs an AC source (`ac_voltage`, `ac_power` or `pulse_voltage`).
+
+It's saved the same way Multisim saves a batched analysis, so you open the file, press **Run (F5)** and the
+Grapher shows magnitude and phase. You can still change everything in Simulate → Analyses and simulation.
+`examples/ffu_bode.json` is a full example (a 100 Hz RC low-pass).
+
 ## From Python
 ```python
 from multisim_copilot.writer import Design
@@ -95,7 +113,8 @@ d.save('divider.ms14')
 
 ## What's next
 - [ ] Instruments: multimeter, oscilloscope, function generator, Bode plotter
-- [ ] Analyses: AC sweep, transient, operating point
+- [x] Analyses: AC sweep
+- [ ] Analyses: transient, operating point
 - [ ] Any part from the database (not only the sample kinds), with European (IEC) or American (ANSI) symbols
 - [ ] Automatic layout: give only the connections, it places everything
 - [ ] Check the circuit with ngspice before saving

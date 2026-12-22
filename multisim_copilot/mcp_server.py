@@ -71,6 +71,9 @@ def build_circuit(circuit: dict, path: str, overwrite: bool = False) -> list:
     value = one number + optional SI prefix/unit ("1", "1.6k", "100n", "12V"). Sources (ac_voltage, ac_power,
     pulse_voltage) also take "freq", "offset", "phase": {"value": "1", "freq": "1k"}. Bad values and parts whose
     drawings or labels overlap are refused with an error; the report lists every value written.
+    Optional: "nets": {"out": "C1.1"} names the net a pin is on; "analyses": [{"type": "ac", "start": "1",
+    "stop": "1M", "points": 100, "sweep": "dec", "scale": "db", "plot": ["V(out)/V(in)"], "title": "Bode"}]
+    saves an AC sweep (needs an AC source); in Multisim the user only presses Run (F5).
     An existing file is never replaced unless overwrite=true (ask the user first)."""
     path = os.path.abspath(os.path.expanduser(path))
     if not path.lower().endswith('.ms14'):

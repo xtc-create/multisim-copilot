@@ -16,6 +16,10 @@ With the MCP server connected, use its tools; otherwise run the CLI.
 3. **Write the JSON** (format in README): place parts on grid cells the way the picture/textbook draws them:
    input left, output right, supply on top, ground at the bottom. Leave 4+ cells between parts.
    `value` is one number ("1", "1.6k", "100n"); sources take `freq`, `offset`, `phase` as separate fields.
+   If the user wants a frequency response / Bode plot / AC analysis: name the input and output nets
+   (`"nets": {"in": "V1.1", "out": "C1.1"}`) and add `"analyses": [{"type": "ac", "start": "1", "stop": "1M",
+   "plot": ["V(out)/V(in)"], "title": "..."}]` (scale `db` by default). Pick start/stop about 2 decades around
+   the interesting frequency (cut-off, resonance). Tell the user: open the file, press Run (F5).
 4. **Build**: `build_circuit(circuit, path)` or `multisim-copilot build circuit.json out.ms14`. Bad values and
    overlapping parts/labels stop the build with an error naming the part: fix the JSON, build again.
 5. **Check** the report (pin positions in cells, nets) and the preview image. A wire across a part body or a net
@@ -23,6 +27,5 @@ With the MCP server connected, use its tools; otherwise run the CLI.
 6. **Deliver** the file path and say what to check in Multisim.
 
 ## Limits (0.1)
-- Values: resistor, capacitor, dc_power only. Other sources keep their defaults (change them in Multisim).
-- No instruments or analyses yet; tell the user to add a multimeter / scope in Multisim.
+- Analyses: only the AC sweep so far. No instruments yet; tell the user to add a multimeter / scope in Multisim.
 - Symbols come from the user's NI samples (ANSI style).
