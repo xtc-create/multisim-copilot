@@ -86,7 +86,8 @@ def build_circuit(circuit: dict, path: str, overwrite: bool = False) -> list:
     and sources. part = a real part of the same type (BC547B on bjt_npn, TL072CP on opamp). Sources (ac_voltage, ac_power,
     pulse_voltage) also take "freq", "offset", "phase": {"value": "1", "freq": "1k"}. Bad values and parts whose
     drawings or labels overlap are refused with an error; the report lists every value written.
-    Optional: "nets": {"out": "C1.1"} names the net a pin is on; "analyses": [{"type": "ac", "start": "1",
+    Optional: "nets": {"out": "C1.1"} names the net a pin is on and writes the name on the wire; "show_nets": false
+    keeps the names for plots but hides them on the sheet (when the user wants a clean drawing). "analyses": [{"type": "ac", "start": "1",
     "stop": "1M", "points": 100, "sweep": "dec", "scale": "db", "plot": ["V(out)/V(in)"], "title": "Bode"},
     {"type": "tran", "plot": ["V(in)", "V(out)"]}, {"type": "op", "plot": ["V(out)", "I(V1)"]}] saves analyses; the
     user only presses Run (F5). AC needs an AC source; tran shows 5 periods unless "stop" is given; I() only for

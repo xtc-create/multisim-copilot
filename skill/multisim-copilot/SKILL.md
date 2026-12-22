@@ -24,6 +24,7 @@ With the MCP server connected, use its tools; otherwise run the CLI.
    (5 periods of the source; `"stop": "20m"` for another length). **DC bias / operating point** (transistor labs, Q-point):
    `{"type": "op", "plot": ["V(base)", "V(coll)-V(emit)", "I(V1)"]}`. Several analyses in one list run
    in order. `I()` works on voltage sources only.
+   Net names are written on the wires. If the user wants a clean drawing, add `"show_nets": false` (plots still work).
 4. **Build**: `build_circuit(circuit, path)` or `multisim-copilot build circuit.json out.ms14`. Bad values and
    overlapping parts/labels stop the build with an error naming the part: fix the JSON, build again.
 5. **Check** the report (values, nets; fix every WARNING line) and the preview image. A wire across a part body or a net

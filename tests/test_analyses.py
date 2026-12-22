@@ -135,6 +135,16 @@ def test_net_name_shown_on_wire():
     assert {texts[k]: set(v) for k, v in wires.items() if texts[k]} == {'in': {'1'}, 'out': {'1'}}, (texts, wires)
 
 
+def test_net_names_can_be_hidden():
+    if _skip():
+        return
+    d = spec.build(dict(_ffu(), show_nets=False), os.path.join(tempfile.mkdtemp(), 'h.ms14'))
+    assert not any(t.get('Output') for t in d.root.iter('CODNodeTextComp'))
+    assert not any(l.get('ShowWhenNetSet') == '1' for l in d.root.iter('CIITLinkComp'))
+    assert {xmlio.unstr(n.get('LocalName')) for n in d.root.iter('CiNode')} == {'0', 'in', 'out'}       # still named
+    _raises(dict(_ffu(), show_nets='no'), 'show_nets')
+
+
 def test_tran_and_op_rejected():
     if _skip():
         return

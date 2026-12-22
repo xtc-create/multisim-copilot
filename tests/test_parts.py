@@ -54,6 +54,24 @@ def test_saved_like_multisim_saves_it():
         assert lists[0][5] == lists[0][5].rstrip(), (name, lists[0][5][-20:])
 
 
+def test_model_entry_linked():
+    """'Invalid subckt definition name': Multisim had to guess the model's name and the text began with a comment."""
+    if _skip():
+        return
+    q = lambda ref, x, kind, **k: dict({'ref': ref, 'kind': kind, 'at': [x, 8]}, **k)
+    d = _build(q('U1', 8, 'opamp', part='TL072CP'), q('U2', 34, 'opamp', part='TL072CP'), q('U3', 60, 'opamp'),
+               q('D1', 80, 'diode', part='1N4148'), q('D2', 90, 'led', part='LED_blue'), q('R1', 100, 'resistor', value='1k'))
+    entries = {i.get('CiID'): i[0] for i in d.root.iter('Item') if i.get('Class') == 'CiModel' and len(i)}
+    links = {p.refdes: p.comp_item[0].get('Model') for p in d.parts}
+    names = {r: xmlio.unstr(entries[l].get('LocalName')) if l else None for r, l in links.items()}
+    assert names == {'U1': 'TL071__OPAMP__1', 'U2': 'TL071__OPAMP__1', 'U3': '741__OPAMP__1', 'D1': '1N4148/NXP__SWITCHING_DIODE__1',
+                     'D2': None, 'R1': None, '0': None}, names
+    assert links['U1'] == links['U2'] and set(entries) == {i.get('CiID') for i in d.circuit.find('Models')}
+    for e in entries.values():
+        text = xmlio.unstr(next(e.iter('CiaCString')).get('String')).replace('\ue001', '\n')
+        assert re.search(r'(?im)^\s*\.(?:subckt|model)\s+(\S+)', text).group(1) == xmlio.unstr(e.get('LocalName')), text[:300]
+
+
 def test_wrong_part_refused():
     if _skip():
         return

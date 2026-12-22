@@ -20,17 +20,19 @@ def netlist(path):
     ports = {}
     for p in of('CiPort'):
         ports.setdefault(p[0].get('Component'), {})[_text(p[0].get('LocalName'))] = p.get('CiID')
-    lines, models = [], {}
+    lines, models, entries = [], {}, {m.get('CiID'): m[0] for m in of('CiModel')}
     for c in of('CiComponent'):
         ref, pins = _text(c[0].get('LocalName')), ports.get(c.get('CiID'), {})
         line = next((_text(e.get('String')) for e in c[0].iter('CiaSpiceTmpltExprt')), '')
         values = [e.get('Value') for d in c[0].iter('doubles') for e in d]
-        strings = [_text(i.get('Value')) for s in c[0].iter('strings') for i in s]
-        if len(strings) > 5 and re.search(r'(?i)\.(model|subckt)', strings[5]):
-            models[strings[3]] = re.sub(r'(?<![\w.])(\d[\d.]*(?:e[-+]?\d+)?)A\b', r'\1', strings[5])   # ngspice: A = atto
+        model = ''
+        if c[0].get('Model'):                            # like Multisim: name and text come from the linked entry
+            entry = entries[c[0].get('Model')]
+            model, text = _text(entry.get('LocalName')), _text(next(entry.iter('CiaCString')).get('String'))
+            models[model] = re.sub(r'(?<![\w.])(\d[\d.]*(?:e[-+]?\d+)?)A\b', r'\1', text)               # ngspice: A = atto
         line = re.sub(r'%v\d+\?.*?;', '', line, flags=re.S)
         line = re.sub(r'%t(\S+)', lambda m: 'n_' + net.get(pins.get(m.group(1)), 'open_%s_%s' % (ref, m.group(1))), line)
-        line = line.replace('%p', ref).replace('%m', strings[3] if len(strings) > 3 else '')
+        line = line.replace('%p', ref).replace('%m', model)
         lines.append(re.sub(r'#(\d+)', lambda m: values[int(m.group(1))], line))
     keep = [l for l in '\n'.join(lines).split('\n') if l.strip() and not l.startswith('*')]
     return re.sub(r'\bn_0\b', '0', '\n'.join(keep + list(models.values())))

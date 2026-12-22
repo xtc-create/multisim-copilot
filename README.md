@@ -93,6 +93,7 @@ Add two things to the circuit JSON: names for the nets you care about, and the a
                {"type": "op", "plot": ["V(out)", "I(V1)"]}]
 ```
 - `nets`: give a name to the net a pin sits on. Multisim shows it on the wire, and you can plot `V(name)`.
+- `show_nets`: `true` (default) writes those names on the wires, `false` hides them. Plots work either way.
 - `ac` (AC sweep, the Bode plot): `start` / `stop` = frequency range, `points` = points per decade, `sweep` =
   `dec` (default), `oct` or `lin`, `scale` = `db` (default), `log`, `lin` or `oct`. Needs an AC source
   (`ac_voltage`, `ac_power` or `pulse_voltage`).
