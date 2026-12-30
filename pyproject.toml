@@ -19,4 +19,4 @@ multisim-copilot = "multisim_copilot.__main__:main"
 packages = ["multisim_copilot"]
 
 [tool.setuptools.package-data]
-multisim_copilot = ["data/*"]
+multisim_copilot = ["data/*", "*.ps1"]

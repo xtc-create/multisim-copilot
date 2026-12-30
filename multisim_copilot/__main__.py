@@ -6,6 +6,7 @@
   find TEXT                                       search part names in the Multisim database
   info NAME                                       one part: family, pins, model
   preview file.ms14                               PNG preview of any .ms14
+  simulate file.ms14                              run it in your Multisim, print voltages, currents and errors
   mcp                                             run the MCP server (stdio)
 """
 import json
@@ -25,7 +26,7 @@ def _main(argv):
         print(__doc__)
         return
     cmd, rest = a[0], a[1:]
-    need = {'build': 2, 'find': 1, 'info': 1, 'preview': 1}.get(cmd, 0)
+    need = {'build': 2, 'find': 1, 'info': 1, 'preview': 1, 'simulate': 1}.get(cmd, 0)
     if len(rest) < need:
         sys.exit('%s needs %d argument(s)\n%s' % (cmd, need, __doc__))
     if cmd == 'setup':
@@ -57,6 +58,11 @@ def _main(argv):
     elif cmd == 'preview':
         from . import render
         print(render.render(rest[0]))
+    elif cmd == 'simulate':
+        from . import simulate
+        report, picture = simulate.run(rest[0])
+        print(report)
+        print("Multisim's own picture (temp):", picture)
     elif cmd == 'mcp':
         from .mcp_server import main as m
         m()

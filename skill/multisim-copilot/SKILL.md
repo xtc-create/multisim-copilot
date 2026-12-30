@@ -29,7 +29,10 @@ With the MCP server connected, use its tools; otherwise run the CLI.
    overlapping parts/labels stop the build with an error naming the part: fix the JSON, build again.
 5. **Check** the report (values, nets; fix every WARNING line) and the preview image. A wire across a part body or a net
    that differs from the plan means: move parts / swap rot / change pin order, build again.
-6. **Deliver** the file path and say what to check in Multisim.
+6. **Simulate**: `simulate(path)` or `multisim-copilot simulate out.ms14` runs the file in the user's Multisim (about
+   10 s). Check that each net has the pins you planned and that the numbers fit your own calculation (bias point,
+   gain, cut-off). ERROR or SIMULATOR lines, or wrong numbers: fix the JSON, build and simulate again.
+7. **Deliver** the file path, the main numbers and what to look at in Multisim.
 
 ## Limits (0.1)
 - Analyses: AC sweep, transient, DC operating point. No instruments yet; tell the user to add a multimeter / scope in Multisim.

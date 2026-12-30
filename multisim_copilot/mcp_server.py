@@ -1,14 +1,14 @@
 """MCP server: lets Claude, ChatGPT desktop, Cursor or VS Code build Multisim circuits on this PC.
 
 Run:  python -m multisim_copilot mcp      (stdio)
-Tools: list_kinds, find_part, part_info, build_circuit, preview.
+Tools: list_kinds, find_part, part_info, build_circuit, simulate, preview.
 """
 import base64
 import json
 import os
 from functools import lru_cache, wraps
 
-from . import render, spec
+from . import render, simulate as multisim, spec
 from .catalog import Catalog
 from .writer import default_catalog
 
@@ -23,7 +23,8 @@ from mcp.types import ImageContent, TextContent
 server = _Server('multisim-copilot', instructions=(
     'Builds NI Multisim .ms14 circuit files. Call list_kinds first for part kinds and pin names, find_part for '
     'real part names (BC547B, 2N3904...), then build_circuit with a JSON spec. Read the returned report (pin '
-    'positions, nets) and look at the preview image; fix the layout and build again if wires cross parts.'))
+    'positions, nets) and look at the preview image; fix the layout and build again if wires cross parts. '
+    'Then call simulate: Multisim itself runs the file; fix the circuit if the numbers or errors are wrong.'))
 
 
 def tool(fn):
@@ -39,7 +40,11 @@ def tool(fn):
 
 
 def _image(path):
-    with open(render.render(path), 'rb') as f:
+    return _png(render.render(path))
+
+
+def _png(path):
+    with open(path, 'rb') as f:
         return ImageContent(type='image', data=base64.b64encode(f.read()).decode(), mimeType='image/png')
 
 
@@ -100,6 +105,17 @@ def build_circuit(circuit: dict, path: str, overwrite: bool = False) -> list:
         raise ValueError('%s already exists; pick another name, or ask the user and pass overwrite=true' % path)
     d = spec.build(circuit, path, catalog=_catalog())
     return [TextContent(type='text', text=json.dumps({'file': path, 'report': d.report()})), _image(path)]
+
+
+@tool
+def simulate(path: str) -> list:
+    """Run a .ms14 in the user's own Multisim (it opens a copy and closes again, about 10 s; the user's windows and
+    file are not touched). Returns every net with its DC voltage and [pins], the source currents, the numbers of the
+    saved AC sweep / transient (peak, cut-off, min/max), Multisim's errors and Multisim's own picture of the sheet
+    (Multisim leaves the values out of this picture; they do show in its window). Compare pins and numbers with what
+    the circuit should be. Fix every ERROR and SIMULATOR line and build again."""
+    report, picture = multisim.run(path)
+    return [TextContent(type='text', text=report)] + ([_png(picture)] if picture else [])
 
 
 @tool

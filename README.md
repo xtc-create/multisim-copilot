@@ -46,14 +46,26 @@ Add this to your app's MCP settings (Claude desktop: Settings → Developer → 
 { "mcpServers": { "multisim-copilot": { "command": "multisim-copilot", "args": ["mcp"] } } }
 ```
 Restart the app and just ask, e.g. *"Build an RC low-pass filter with a 1 kHz cut-off in Multisim and save it to
-my Desktop."* The AI gets these tools: `list_kinds`, `find_part`, `part_info`, `build_circuit`, `preview`.
+my Desktop."* The AI gets these tools: `list_kinds`, `find_part`, `part_info`, `build_circuit`, `simulate`, `preview`.
 
 ## Use it from the command line
 ```powershell
 multisim-copilot kinds                                   # what parts you can place + their pin names
 multisim-copilot find BC54                               # search real part names
 multisim-copilot build examples\rc_lowpass.json rc.ms14  # makes rc.ms14 + prints a report
+multisim-copilot simulate rc.ms14                        # runs it in your Multisim, prints the numbers
 ```
+
+## Let the AI test its own circuit (`simulate`)
+After building a file, the AI can run it in your Multisim and read the results, so it finds its own mistakes before
+you open anything. It gets back:
+- the DC voltage of every net and which pins are on it, and the current of every voltage source
+- for a saved AC sweep: the peak, the cut-off frequency and the gain at 1 Hz, 10 Hz, 100 Hz...
+- for a saved transient: lowest, highest and average value of each signal
+- every error Multisim's simulator reports
+
+It takes about 10 seconds. A Multisim window may open and close by itself, just leave it alone. It works on a copy,
+so your file and any circuit you have open stay as they are. Windows only, tested with Multisim 14.2.
 
 ## The circuit file (JSON)
 This is what the AI writes for you, but it's easy to write by hand too:
@@ -126,7 +138,7 @@ d.save('divider.ms14')
 - [x] Analyses: AC sweep, transient, DC operating point
 - [ ] Any part from the database (not only the sample kinds), with European (IEC) or American (ANSI) symbols
 - [ ] Automatic layout: give only the connections, it places everything
-- [ ] Check the circuit with ngspice before saving
+- [x] Run the circuit in Multisim and read the results (`simulate`)
 - [ ] Explain a circuit / solve an exercise step by step
 
 Found a bug? Open an issue with the circuit JSON and a screenshot from Multisim.

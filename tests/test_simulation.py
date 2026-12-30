@@ -2,7 +2,7 @@
 them into a netlist and simulates it with ngspice. Skipped without ngspice, the part library or the parts database."""
 import os, re, shutil, subprocess, sys, tempfile
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
-from multisim_copilot import container, spec, writer, xmlio
+from multisim_copilot import container, simulate as sim, spec, writer, xmlio
 from multisim_copilot.catalog import Catalog
 from test_build import _skip
 
@@ -66,6 +66,62 @@ def test_divider_and_filter():
     near(i, -12 / 14700)
     f3, = simulate(os.path.join(here, 'ffu_bode.json'), 'ac dec 200 1 100k\nmeas ac f3 when vdb(n_out)=-3.0103', 'f3')
     near(f3, 99.47)
+
+
+def _run(circuit, **said):
+    """simulate.run() with ngspice in Multisim's place."""
+    def engine(copy, commands, folder, timeout):
+        with open(os.path.join(folder, 'net.cir'), 'w') as f:
+            f.write('* x\n%s\n.end\n' % re.sub(r'\bn_', '', netlist(copy)))
+        with open(commands) as f:
+            text = f.read().replace('"', '')                          # ngspice takes the quotes as part of the name
+        with open(os.path.join(folder, 'x.cir'), 'w') as f:
+            f.write('* x\n.control\n%s\nquit\n.endc\n.end\n' % text)
+        done = subprocess.run(['ngspice', '-b', 'x.cir'], cwd=folder, capture_output=True, text=True, timeout=60)
+        with open(os.path.join(folder, 'run.log'), 'w') as f:
+            f.write(said.pop('log', done.stdout))
+        return dict({'version': 'ngspice', 'errors': [], 'picture': None}, **said)
+    path = os.path.join(tempfile.mkdtemp(), 's.ms14')
+    spec.build(circuit, path, catalog=Catalog(writer.default_catalog()))
+    return sim.run(path, engine=engine)[0]
+
+
+def test_simulate_report():
+    if not _ready():
+        return
+    here = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'examples')
+    rows = ['Net   Sheet   Component   Pin  ', '0     x       Ground      1', '0     x       V1          2', '1     x       V1          1',
+            '1     x       R1          1', 'mid   x       R1          2', 'mid   x       R2          1', '0     x       R2          2']
+    text = _run(os.path.join(here, 'divider.json'), netlist='\r\n'.join(rows))
+    assert 'V(mid) = 3.837 V   [R1.2 R2.1]' in text and 'I(V1) = -816.3 uA' in text, text
+    text = _run(os.path.join(here, 'ffu_bode.json'))
+    assert '3 dB below that at 99.4' in text and '1 kHz: -20.09 dB, -84 deg' in text and 'V(out): min -705' in text, text
+
+
+def test_simulate_shows_problems():
+    if not _ready():
+        return
+    divider = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'examples', 'divider.json')
+    text = _run(divider, errors=['Multisim run: stopped'], log='Command:>source "error.cir"\n' + "Error: Element 'xu1_a:':  Invalid subckt\n" * 2)
+    assert 'ERROR Multisim run: stopped' in text and text.count('SIMULATOR') == 1 and 'SIMULATOR Error: Element' in text, text
+    try:
+        _run(divider, version=None, errors=['Multisim is not installed'])
+    except ValueError as e:
+        assert 'not installed' in str(e)
+    else:
+        raise AssertionError('no error without Multisim')
+
+
+def test_multisim_raw_file():
+    """Multisim writes the node number second and the name last; AC values are complex pairs."""
+    p = os.path.join(tempfile.mkdtemp(), 'x.raw')
+    with open(p, 'w', newline='') as f:
+        f.write('Title: x\r\nFlags: complex\r\nNo. Variables: 3\r\nNo. Points: 2\r\nVariables:\r\n\t0\tn1\tfrequency\tfrequency\r\n\t1\tn2\tvoltage\tV(in)\r\n'
+                '\t2\tn3\tvoltage\tV(out)\r\nValues:\r\n 0\t1.0e+00,0.0e+00\r\n\t1.0e+00,0.0e+00\r\n\t5.0e-01,-5.0e-01\r\n'
+                ' 1\t1.0e+01,0.0e+00\r\n\t1.0e+00,0.0e+00\r\n\t0.0e+00,-1.0e-01\r\n\r\n')
+    data = sim.read_raw(p)
+    assert data['frequency'] == [1, 10] and sim.values_of('$out/$in', data) == [.5 - .5j, -.1j], data
+    assert sim.values_of('$nope', data) is None
 
 
 def test_real_parts_conduct():
